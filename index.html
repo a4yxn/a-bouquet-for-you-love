@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A bouquet for you 🌷</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #090609; }
+    body { font-family: Georgia, serif; }
+    #scene { position: fixed; inset: 0; }
+    .message {
+      position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom));
+      padding: 0 12px; text-align: center;
+      color: #e8c5c4; letter-spacing: clamp(.04em, .45vw, .1em);
+      font-size: clamp(13px, 3vw, 16px); line-height: 1.4;
+      text-transform: uppercase; opacity: .75; pointer-events: none;
+      text-shadow: 0 2px 12px #000;
+    }
+    .hint {
+      position: fixed; top: 14px; right: 16px; color: #d7b9b5;
+      font: 11px system-ui, sans-serif; opacity: .65; pointer-events: none;
+    }
+    .music-start {
+      position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%);
+      padding: 10px 16px; border: 1px solid #d7a0a9; border-radius: 999px;
+      background: #351720; color: #f5d9dc; font: 13px system-ui, sans-serif;
+      cursor: pointer; z-index: 1;
+    }
+    .music-start[hidden] { display: none; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="hint">hover near the petals to scatter several at once</div>
+  <button id="music-start" class="music-start" type="button" hidden>Tap to play music</button>
+  <div class="message">a little something i made for you love ya Arti Mwah</div>
+  <audio id="background-music" autoplay loop preload="auto"></audio>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+    const music = document.querySelector('#background-music');
+    const musicButton = document.querySelector('#music-start');
+    music.src = encodeURIComponent('Stephen Sanchez , Em Beihold - Until I Found You (Lyrics Edit) Chat & Convo Lyrics Romantic Edit.mp3');
+
+    async function startMusic() {
+      try {
+        await music.play();
+        musicButton.hidden = true;
+      } catch (error) {
+        musicButton.hidden = false;
+        if (error.name === 'NotAllowedError') {
+          musicButton.textContent = 'Tap to play music';
+          return;
+        }
+        console.error('Could not start background music:', error);
+        musicButton.textContent = 'Retry music';
+      }
+    }
+
+    musicButton.addEventListener('click', startMusic);
+    document.addEventListener('pointerdown', startMusic, { once: true });
+    document.addEventListener('keydown', startMusic, { once: true });
+    startMusic();
+
+    const mount = document.querySelector('#scene');
+    const scene = new THREE.Scene();
+    // Cinematic gradient background
+const bgCanvas = document.createElement("canvas");
+
+bgCanvas.width = 1024;
+bgCanvas.height = 1024;
+
+const bgContext = bgCanvas.getContext("2d");
+
+const gradient = bgContext.createRadialGradient(
+  512, 420, 50,
+  512, 420, 750
+);
+
+gradient.addColorStop(0, "#38202b");
+gradient.addColorStop(0.25, "#21121b");
+gradient.addColorStop(0.6, "#100a10");
+gradient.addColorStop(1, "#050407");
+
+bgContext.fillStyle = gradient;
+bgContext.fillRect(0, 0, 1024, 1024);
+
+const bgTexture = new THREE.CanvasTexture(bgCanvas);
+
+bgTexture.colorSpace = THREE.SRGBColorSpace;
+
+scene.background = new THREE.Color(0x030203);
+
+// ======================================
+// CINEMATIC BURGUNDY STUDIO BACKDROP
+// ======================================
+
+const wallCanvas = document.createElement("canvas");
+wallCanvas.width = 1024;
+wallCanvas.height = 1024;
+
+const wallCtx = wallCanvas.getContext("2d");
+
+// Radial red illumination
+const wallGradient = wallCtx.createRadialGradient(
+  512, 330, 30,
+  512, 400, 760
+);
+
+wallGradient.addColorStop(0, "#8c3035");
+wallGradient.addColorStop(0.28, "#572027");
+wallGradient.addColorStop(0.65, "#260e13");
+wallGradient.addColorStop(1, "#080508");
+
+wallCtx.fillStyle = wallGradient;
+wallCtx.fillRect(0, 0, 1024, 1024);
+
+// Fine photographic grain
+const grain = wallCtx.createImageData(1024, 1024);
+
+for (let i = 0; i < grain.data.length; i += 4) {
+  const noise = (Math.random() - 0.5) * 22;
+
+  grain.data[i] = 128 + noise;
+  grain.data[i + 1] = 128 + noise;
+  grain.data[i + 2] = 128 + noise;
+  grain.data[i + 3] = 22;
+}
+
+wallCtx.putImageData(grain, 0, 0);
+
+const wallTexture = new THREE.CanvasTexture(wallCanvas);
+wallTexture.colorSpace = THREE.SRGBColorSpace;
+
+const backdrop = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 22),
+  new THREE.MeshStandardMaterial({
+    map: wallTexture,
+    roughness: 1,
+    metalness: 0
+  })
+);
+
+// Place the wall behind the bouquet.
+// Its bottom meets the floor.
+backdrop.position.set(0, 10.98, -7);
+scene.add(backdrop);
+
+// Main red studio spotlight
+const wallSpot = new THREE.SpotLight(
+  0xff5360,
+  85,
+  30,
+  Math.PI / 3.5,
+  0.85,
+  1.5
+);
+
+wallSpot.position.set(0, 8, -1.5);
+
+wallSpot.target.position.set(0, 5, -6.8);
+
+scene.add(wallSpot);
+scene.add(wallSpot.target);
+
+// Red floor illumination
+const floorSpot = new THREE.SpotLight(
+  0xff4654,
+  65,
+  22,
+  Math.PI / 3,
+  0.9,
+  1.5
+);
+
+floorSpot.position.set(0, 4, -2.5);
+
+floorSpot.target.position.set(0, 0, -5.5);
+
+scene.add(floorSpot);
+scene.add(floorSpot.target);
+// Soft pink fill light on the flowers
+const flowerFill = new THREE.PointLight(
+  0xffa0ad,
+  12,
+  12
+);
+
+flowerFill.position.set(1, 4, 4);
+
+scene.add(flowerFill);
+    scene.fog = new THREE.Fog(0x090609, 10, 22);
+
+    const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
+    // Lock the view to the exact center so the floor is level and the bouquet never tilts.
+    camera.position.set(0, 5.2, 12.5);
+    camera.lookAt(0, 2.45, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    mount.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 2.45, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.zoomToCursor = true;
+    controls.enablePan = false;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 0;
+    controls.minDistance = 6;
+    controls.maxDistance = 17;
+    controls.minPolarAngle = Math.PI * 0.15;
+    controls.maxPolarAngle = Math.PI * 0.85;
+    controls.update();
+    renderer.domElement.style.touchAction = 'none';
+
+    scene.add(new THREE.AmbientLight(0xffd9c4, 0.65));
+    // Warm cinematic spotlight
+const backgroundLight = new THREE.PointLight(
+  0xff829c,
+  35,
+  12
+);
+
+backgroundLight.position.set(0, 4, -3.5);
+
+scene.add(backgroundLight);
+    const key = new THREE.SpotLight(0xffd2a6, 125);
+    key.position.set(-4, 9, 6);
+    key.angle = Math.PI / 4;
+    key.penumbra = 0.65;
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    scene.add(key);
+    const fill = new THREE.PointLight(0xb66c82, 24, 14);
+    fill.position.set(4, 4, -4);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffc7a8, 1.3);
+    rim.position.set(2, 5, -5);
+    scene.add(rim);
+
+    const bouquet = new THREE.Group();
+    scene.add(bouquet);
+
+    const mat = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
+    const green = [0x315b35, 0x416b3d, 0x587744, 0x294b32].map(c => mat(c));
+    const pinks = [0xFFB6C1, 0xFFC0CB, 0xF48FB1, 0xE75480, 0xD96D82].map(c => mat(c));
+    const palePink = mat(0xf4b0b5);
+    const darkPink = mat(0x9d3f5a);
+    const kraft = [0x8c6747, 0xa17a56, 0x76563e, 0xb08a64].map(c => mat(c));
+    const ribbonMat = mat(0xc96f83);
+    const stemMat = mat(0x3d673d);
+
+    function box(parent, x, y, z, sx, sy, sz, material, opts = {}) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (opts.rotation) mesh.rotation.set(...opts.rotation);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // A tapered, folded-looking kraft-paper cone made from flat triangular panels.
+    function makeWrapper() {
+      const group = new THREE.Group();
+      const sides = 10, topY = 2.35, bottomY = 0.15;
+      const topR = 1.72, bottomR = 0.43;
+      for (let i = 0; i < sides; i++) {
+        const a1 = i / sides * Math.PI * 2;
+        const a2 = (i + 1) / sides * Math.PI * 2;
+        const verts = [
+          Math.cos(a1)*bottomR, bottomY, Math.sin(a1)*bottomR,
+          Math.cos(a2)*bottomR, bottomY, Math.sin(a2)*bottomR,
+          Math.cos(a2)*topR, topY, Math.sin(a2)*topR,
+          Math.cos(a1)*topR, topY, Math.sin(a1)*topR
+        ];
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        geo.setIndex([0,1,2,0,2,3]); geo.computeVertexNormals();
+        const panel = new THREE.Mesh(geo, kraft[i % kraft.length].clone());
+        panel.material.side = THREE.DoubleSide;
+        panel.castShadow = true; panel.receiveShadow = true;
+        group.add(panel);
+      }
+      // folded paper rim
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * Math.PI * 2;
+        const fold = box(group, Math.cos(a)*1.66, 2.29, Math.sin(a)*1.66, .38, .12, .16, kraft[i%4]);
+        fold.rotation.y = -a;
+      }
+      return group;
+    }
+    bouquet.add(makeWrapper());
+
+    // Flower positions form a rounded, slightly irregular bouquet.
+    const flowers = [];
+    const positions = [];
+    const rings = [
+  { count: 10, radius: 1.35, y: 3.55 },
+  { count: 8, radius: 0.85, y: 3.9 },
+  { count: 5, radius: 0.38, y: 4.15 },
+  { count: 1, radius: 0, y: 4.28 }
+];
+    rings.forEach((ring, ri) => {
+      for (let i = 0; i < ring.count; i++) {
+        const a = (i / ring.count) * Math.PI * 2 + ri * .37;
+        positions.push({
+          x: Math.cos(a) * ring.radius + (Math.random()-.5)*.13,
+          z: Math.sin(a) * ring.radius + (Math.random()-.5)*.13,
+          y: ring.y + (Math.random()-.5)*.22,
+          scale: .82 + Math.random()*.22,
+          delay: (ri * .42) + i * .075
+        });
+      }
+    });
+
+    function createTulip(x, y, z, scale, index, delay) {
+      const flower = new THREE.Group();
+      flower.position.set(x, y, z);
+      flower.scale.setScalar(scale);
+      bouquet.add(flower);
+
+      // Stem grows up from inside the paper.
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.035, .05, 1.7, 5), stemMat);
+      stem.position.y = -0.92;
+      stem.castShadow = true;
+      flower.add(stem);
+
+      // Two angular leaves.
+      const leaf1 = box(flower, -.22, -.92, .02, .18, .72, .12, green[index%4], {rotation:[0,0,-.62]});
+      const leaf2 = box(flower, .22, -1.12, .02, .16, .62, .11, green[(index+1)%4], {rotation:[0,0,.68]});
+      leaf1.rotation.y = .4; leaf2.rotation.y = -.4;
+
+      const head = new THREE.Group();
+      head.position.y = -.02;
+      flower.add(head);
+      const petalMat = pinks[index % pinks.length];
+      // Pixel-like tulip cup: six chunky petals around a darker centre.
+      for (let p = 0; p < 6; p++) {
+        const a = p / 6 * Math.PI * 2;
+        const petal = box(head, Math.cos(a)*.22, .2, Math.sin(a)*.19, .27, .48, .25,
+          p % 2 ? petalMat : pinks[(index+1)%pinks.length],
+          {rotation:[Math.sin(a)*-.18, -a, Math.cos(a)*.18]});
+        petal.position.y = .18 + (p%2)*.035;
+      }
+      box(head, 0, .19, 0, .34, .38, .34, darkPink);
+      box(head, 0, .39, 0, .27, .13, .27, palePink);
+      // A few lighter squares give the flower its voxel highlight.
+      box(head, -.13, .37, .14, .09, .12, .08, palePink);
+      box(head, .13, .34, -.12, .08, .1, .08, pinks[1]);
+
+      head.scale.setScalar(.001);
+      flowers.push({head, stem, leaf1, leaf2, delay, targetScale: 1});
+    }
+    positions.forEach((p, i) => createTulip(p.x, p.y, p.z, p.scale, i, p.delay));
+
+    // Pink voxel bow: positioned on the FRONT of the wrapper so it stays visible.
+    const bow = new THREE.Group();
+    bow.position.set(0, 1.12, 1.16);
+    bouquet.add(bow);
+
+    // Centre knot.
+    box(bow, 0, 0, 0, .34, .28, .20, ribbonMat);
+
+    // Each loop is built from chunky angled ribbon sections, like folded pixel art.
+    // Left loop.
+    box(bow, -.29, .22, 0, .48, .18, .19, ribbonMat, {rotation:[0,0,.38]});
+    box(bow, -.48, .04, 0, .19, .40, .19, ribbonMat, {rotation:[0,0,-.18]});
+    box(bow, -.29, -.13, 0, .43, .16, .19, ribbonMat, {rotation:[0,0,-.35]});
+
+    // Right loop.
+    box(bow, .29, .22, 0, .48, .18, .19, ribbonMat, {rotation:[0,0,-.38]});
+    box(bow, .48, .04, 0, .19, .40, .19, ribbonMat, {rotation:[0,0,.18]});
+    box(bow, .29, -.13, 0, .43, .16, .19, ribbonMat, {rotation:[0,0,.35]});
+
+    // Two broad tails hanging down over the wrapping.
+    box(bow, -.17, -.48, .015, .19, .78, .16, ribbonMat, {rotation:[0,0,-.12]});
+    box(bow, .17, -.48, .02, .19, .78, .16, ribbonMat, {rotation:[0,0,.12]});
+
+    // Darker cut ends make the ribbon look folded.
+    box(bow, -.22, -.87, .02, .23, .13, .17, darkPink, {rotation:[0,0,-.12]});
+    box(bow, .22, -.87, .025, .23, .13, .17, darkPink, {rotation:[0,0,.12]});
+
+    // Small highlight on the knot.
+    box(bow, -.045, .045, .115, .07, .09, .035, palePink);
+
+    // Floating square petals.
+    const petalGroup = new THREE.Group();
+    scene.add(petalGroup);
+    const petalMeshes = [];
+
+
+// ========================================
+// INTERACTIVE PETAL SYSTEM
+// ========================================
+
+const pointer = new THREE.Vector2();
+
+const hoveredPetals = new Set();
+const hoverRadius = 0.22;
+let pointerActive = false;
+
+function flickPetal(petal) {
+  if (petal.userData.detached) return;
+
+  petal.userData.detached = true;
+
+  const screenPosition = petal.position.clone().project(camera);
+  const direction = new THREE.Vector3(
+    screenPosition.x || 0.35,
+    screenPosition.y || 0.35,
+    -0.45
+  ).normalize().applyQuaternion(camera.quaternion);
+
+  petal.userData.kick.copy(direction.multiplyScalar(0.045));
+  petal.userData.kick.y += 0.035;
+}
+
+function updatePointer(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  pointerActive = true;
+}
+
+function updateHoveredPetals() {
+  const nextHoveredPetals = new Set();
+
+  if (pointerActive) {
+    for (const petal of petalMeshes) {
+      const screenPosition = petal.position.clone().project(camera);
+      if (screenPosition.z < -1 || screenPosition.z > 1) continue;
+
+      const dx = screenPosition.x - pointer.x;
+      const dy = screenPosition.y - pointer.y;
+      if (dx * dx + dy * dy > hoverRadius * hoverRadius) continue;
+
+      nextHoveredPetals.add(petal);
+      if (!hoveredPetals.has(petal)) flickPetal(petal);
+    }
+  }
+
+  hoveredPetals.clear();
+  nextHoveredPetals.forEach(petal => hoveredPetals.add(petal));
+  renderer.domElement.style.cursor = hoveredPetals.size ? "pointer" : "";
+}
+
+renderer.domElement.addEventListener("pointermove", updatePointer);
+
+renderer.domElement.addEventListener("pointerleave", () => {
+  pointerActive = false;
+  hoveredPetals.clear();
+  renderer.domElement.style.cursor = "";
+});
+
+// Tapping or clicking also scatters nearby petals.
+renderer.domElement.addEventListener("click", event => {
+  updatePointer(event);
+  updateHoveredPetals();
+});
+
+// Smooth hover enlargement and glow
+function animatePetalInteraction(petal, delta) {
+  const isHovered = hoveredPetals.has(petal);
+  const target = isHovered ? 1.45 : 1;
+
+  petal.userData.hoverAmount = THREE.MathUtils.damp(
+    petal.userData.hoverAmount,
+    target,
+    5,
+    delta
+  );
+
+  petal.scale.copy(petal.userData.originalScale)
+    .multiplyScalar(petal.userData.hoverAmount);
+
+  petal.material.emissive.setHex(0xff6688);
+  petal.material.emissiveIntensity = isHovered ? 0.65 : 0;
+}
+
+
+    function placePetalInView(petal, spread = 0.9) {
+      const depth = 7 + Math.random() * 8;
+      const halfHeight = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const localPosition = new THREE.Vector3(
+        (Math.random() * 2 - 1) * spread * halfHeight * camera.aspect,
+        (Math.random() * 2 - 1) * spread * halfHeight,
+        -depth
+      );
+      petal.position.copy(camera.position)
+        .add(localPosition.applyQuaternion(camera.quaternion));
+    }
+
+    function respawnPetal(petal) {
+      placePetalInView(petal);
+      petal.userData.baseY = petal.position.y;
+      petal.userData.phase = Math.random() * Math.PI * 2;
+      petal.userData.detached = false;
+      petal.userData.kick.set(0, 0, 0);
+      hoveredPetals.delete(petal);
+    }
+
+    for (let i = 0; i < 220; i++) {
+      const m = box(petalGroup, 0, 0, 0, .07+Math.random()*.08, .045+Math.random()*.06, .035,
+        pinks[i%pinks.length]);
+      m.material = m.material.clone();
+      m.castShadow = false;
+      m.receiveShadow = false;
+      placePetalInView(m, 1.08);
+      petalMeshes.push(m);
+      m.userData = {
+  speed: .25 + Math.random() * .65,
+  phase: Math.random() * Math.PI * 2,
+  baseY: m.position.y,
+
+  // Interaction properties
+  originalScale: m.scale.clone(),
+  hoverAmount: 0,
+  detached: false,
+  kick: new THREE.Vector3(0, 0, 0)
+};
+    }
+
+    // Large seamless, perfectly level floor centered around the bouquet.
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshStandardMaterial({
+        color: 0x170e13,
+        roughness: 1
+      })
+    );
+    floor.rotation.set(-Math.PI / 2, 0, 0);
+    floor.position.set(0, -0.02, 0);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Soft background glow behind bouquet.
+    const glow = new THREE.PointLight(
+  0xc15c7c,
+  22,
+  12
+);
+
+glow.position.set(-1, 3.5, -3.5);
+
+scene.add(glow);
+    glow.position.set(-1, 3.3, -3.5); scene.add(glow);
+    // Cinematic camera movement setup
+const cameraTarget = controls.target.clone();
+
+const baseCameraOffset = new THREE.Vector3()
+  .subVectors(camera.position, cameraTarget);
+
+const cameraSwaySpeed = 0.20;
+const cameraSwayAmount = 0.10;
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      const t = clock.elapsedTime;
+      updateHoveredPetals();
+      flowers.forEach(f => {
+        const progress = THREE.MathUtils.clamp((t - f.delay) / 1.25, 0, 1);
+        const eased = 1 - Math.pow(1-progress, 3);
+        f.head.scale.setScalar(eased);
+        f.head.rotation.z = (1-eased) * .18;
+      });
+      
+petalMeshes.forEach(m => {
+  const d = m.userData;
+
+  // Normal floating movement
+  if (!d.detached) {
+    m.position.y =
+      d.baseY +
+      Math.sin(t * d.speed + d.phase) * 0.42 -
+      ((t * d.speed * 0.22) % 1) * 1.2;
+
+    m.position.x += Math.sin(t * 0.7 + d.phase) * 0.0009;
+  }
+
+  // Clicked petals get pushed away
+  else {
+    m.position.add(d.kick);
+
+    d.kick.multiplyScalar(0.985);
+
+    d.kick.y -= 0.0005;
+  }
+
+  const screenPosition = m.position.clone().project(camera);
+  if (
+    screenPosition.z < -1 || screenPosition.z > 1 ||
+    screenPosition.x < -1.05 || screenPosition.x > 1.05 ||
+    screenPosition.y < -1.05 || screenPosition.y > 1.05
+  ) {
+    respawnPetal(m);
+  }
+
+  // Natural rotation
+  m.rotation.x += 0.012 * d.speed;
+  m.rotation.y += 0.018 * d.speed;
+
+  // Hover effect
+  animatePetalInteraction(m, delta);
+});
+
+      controls.update();
+
+// Slow cinematic left-to-right camera movement
+const swayAngle =
+  Math.sin(t * cameraSwaySpeed) * cameraSwayAmount;
+
+const rotatedOffset = baseCameraOffset.clone();
+
+rotatedOffset.applyAxisAngle(
+  new THREE.Vector3(0, 1, 0),
+  swayAngle
+);
+
+camera.position.copy(cameraTarget).add(rotatedOffset);
+
+camera.lookAt(cameraTarget);
+
+renderer.render(scene, camera);
+    }
+    animate();
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
